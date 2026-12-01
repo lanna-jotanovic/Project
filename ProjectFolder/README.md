@@ -34,5 +34,16 @@ This chart shows which materials account for the largest share of job costs so p
 ![Material Usage (Feet) Over Time](usage_by_date.png)
 This chart tracks daily material footage used so shop planning can anticipate restocking needs.
 
+## Simulation
+**Question:** How much buffer stock should we keep on hand so we rarely run out of material during a two-week stretch?
+
+**How it works:** Each day over a 14-day period, random demand (25 to 95 ft) is drawn and compared against starting buffer stock levels of 100, 250, 400, and 600 ft across 1,000 simulated periods, counting average days out of stock.
+
+![Simulation results](simulation_results.png)
+
+**Recommendation:** Choose the smallest buffer level that keeps average stockout days below 0.5 days per 14-day period, while weighing holding/storage space and tying up cash in extra steel against the cost of job delays.
+
+**Assumption:** Daily material demand is drawn uniformly at random each day, whereas real welding shops can see sudden spikes from large custom jobs or seasonal fencing demand.
+
 ## Author
 Lanna Jotanovic
