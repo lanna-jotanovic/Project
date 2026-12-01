@@ -166,6 +166,39 @@ def record_transaction():
     )
 
 
+# Prints a text summary report of transactions and group totals by material
+def generate_text_report():
+    print("\n--- Ironclad Custom Welding Transaction Report ---")
+    if not transactions:
+        print("No transactions recorded yet. Record a transaction first to see a report.")
+        return
+
+    tx_count = len(transactions)
+    total_feet = sum(tx["feet_used"] for tx in transactions)
+    total_revenue_or_cost = sum(tx["total_cost"] for tx in transactions)
+    avg_tx_value = total_revenue_or_cost / tx_count
+
+    totals_by_material = {}
+    feet_by_material = {}
+    for tx in transactions:
+        mat = tx["material"]
+        totals_by_material[mat] = totals_by_material.get(mat, 0.0) + tx["total_cost"]
+        feet_by_material[mat] = feet_by_material.get(mat, 0) + tx["feet_used"]
+
+    top_material = max(totals_by_material, key=totals_by_material.get)
+    top_amount = totals_by_material[top_material]
+
+    print(f"Transactions recorded: {tx_count}")
+    print(f"Total feet used:       {total_feet} ft")
+    print(f"Total material value:  ${total_revenue_or_cost:.2f}")
+    print(f"Average per job:       ${avg_tx_value:.2f}")
+    print(f"Top material:          {top_material} (${top_amount:.2f})")
+
+    print("\nTotals by material:")
+    for mat, amount in totals_by_material.items():
+        print(f"  {mat:<16} ${amount:.2f} ({feet_by_material[mat]} ft)")
+
+
 # Prints the 7-option main menu
 def show_menu():
     print("\n--- Ironclad Custom Welding Estimator ---")
@@ -174,7 +207,7 @@ def show_menu():
     print("3. Record a material usage / job transaction")
     print("4. Show quote history & margin alerts (Coming soon)")
     print("5. Run steel price simulation (Coming soon)")
-    print("6. Sales & profitability report (Coming soon)")
+    print("6. Transaction & material report")
     print("7. Save and exit")
 
 
@@ -195,7 +228,7 @@ def main():
         elif choice == "5":
             print("Coming soon")
         elif choice == "6":
-            print("Coming soon")
+            generate_text_report()
         elif choice == "7":
             save_materials(materials)
             save_transactions(transactions)
