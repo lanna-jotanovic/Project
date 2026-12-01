@@ -111,52 +111,85 @@ def add_or_update_material(materials):
         }
         print(f"Added '{item_name}' to catalog.")
 
+# Checks whether a string can be safely converted to a positive integer
+def is_positive_int(text):
+    try:
+        value = int(text)
+        return str(value) == text.strip() and value > 0
+    except ValueError:
+        return False
 
-# Records a material usage transaction, validates input, and lowers stock
+
+# Checks whether a string matches a valid YYYY-MM-DD date format
+def is_valid_date(text):
+    if len(text) != 10:
+        return False
+    if text[4] != "-" or text[7] != "-":
+        return False
+
+    year_part = text[0:4]
+    month_part = text[5:7]
+    day_part = text[8:10]
+
+    if not (year_part.isdigit() and month_part.isdigit() and day_part.isdigit()):
+        return False
+
+    month = int(month_part)
+    day = int(day_part)
+    if month < 1 or month > 12:
+        return False
+    if day < 1 or day > 31:
+        return False
+
+    return True
+
+# Records a material usage transaction, validates input, and updates stock
 def record_transaction(materials, transactions):
     print("\n--- Record Material Usage Transaction ---")
     if not materials:
-        print("No materials available to record a transaction.")
+        print("No materials in catalog yet. Add a material in option 2 first.")
         return
 
-    tx_date = input("Enter date (YYYY-MM-DD): ").strip()
-    while len(tx_date) == 0:
-        print("Date cannot be empty.")
-        tx_date = input("Enter date (YYYY-MM-DD): ").strip()
+    tx_date = ""
+    while not is_valid_date(tx_date):
+        tx_date = input("Job date (YYYY-MM-DD, e.g., 2026-11-18): ").strip()
+        if not is_valid_date(tx_date):
+            print("Invalid date format. Please enter a date like 2026-11-18.")
 
-    item_name = input("Enter material name: ").strip().lower()
+    item_name = input("Material name (must already exist in catalog): ").strip().lower()
     while item_name not in materials:
-        print("That material does not exist in the catalog. Try again.")
-        item_name = input("Enter material name: ").strip().lower()
+        print("Material not found in catalog. Add new materials in option 2 first.")
+        item_name = input("Material name (must already exist in catalog): ").strip().lower()
 
     available_stock = materials[item_name]["stock_ft"]
     print(f"Available stock for '{item_name}': {available_stock} ft")
 
-    feet_input = input("Enter feet used (whole number): ").strip()
-    while True:
-        if not feet_input.isdigit():
-            print("Invalid input. Please enter a positive whole number.")
+    if available_stock <= 0:
+        print(f"Cannot record usage: '{item_name}' has 0 ft in stock.")
+        return
+
+    feet_used = 0
+    while feet_used == 0:
+        feet_input = input("Feet used (whole number): ").strip()
+        if not is_positive_int(feet_input):
+            print("Please enter a positive whole number greater than 0.")
         else:
-            feet_used = int(feet_input)
-            if feet_used <= 0:
-                print("Feet used must be greater than 0.")
-            elif feet_used > available_stock:
-                print(f"Not enough stock! Only {available_stock} ft available.")
+            candidate_feet = int(feet_input)
+            if candidate_feet > available_stock:
+                print(f"Not enough stock. Only {available_stock} ft available for '{item_name}'.")
             else:
-                break
-        feet_input = input("Enter feet used (whole number): ").strip()
+                feet_used = candidate_feet
 
     materials[item_name]["stock_ft"] -= feet_used
     total_cost = round(feet_used * materials[item_name]["cost_per_ft"], 2)
 
-    new_tx = {
+    transactions.append({
         "date": tx_date,
         "material": item_name,
         "feet_used": feet_used,
         "total_cost": total_cost,
-    }
-    transactions.append(new_tx)
+    })
     print(
-        f"Recorded transaction: {feet_used} ft of '{item_name}' on {tx_date} "
-        f"(Cost: ${total_cost:.2f}). Remaining stock: {materials[item_name]['stock_ft']} ft."
+        f"Recorded job usage: {feet_used} ft of '{item_name}' on {tx_date} "
+        f"(${total_cost:.2f}). Remaining stock: {materials[item_name]['stock_ft']} ft."
     )
