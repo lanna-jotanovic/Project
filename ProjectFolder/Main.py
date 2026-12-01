@@ -2,6 +2,7 @@ import csv
 import os
 
 MATERIALS_FILE = "materials.csv"
+TRANSACTIONS_FILE = "transactions.csv"
 
 
 # Loads material data from materials.csv into a dictionary
@@ -37,7 +38,38 @@ def save_materials(data):
             ])
 
 
+# Loads past transactions from transactions.csv into a list of dictionaries
+def load_transactions():
+    records = []
+    if os.path.exists(TRANSACTIONS_FILE):
+        with open(TRANSACTIONS_FILE, mode="r", newline="") as file:
+            reader = csv.reader(file)
+            for row in reader:
+                if len(row) >= 4:
+                    records.append({
+                        "date": row[0],
+                        "material": row[1],
+                        "feet_used": int(row[2]),
+                        "total_cost": float(row[3]),
+                    })
+    return records
+
+
+# Saves the transactions list back to transactions.csv
+def save_transactions(records):
+    with open(TRANSACTIONS_FILE, mode="w", newline="") as file:
+        writer = csv.writer(file)
+        for tx in records:
+            writer.writerow([
+                tx["date"],
+                tx["material"],
+                tx["feet_used"],
+                tx["total_cost"],
+            ])
+
+
 materials = load_materials()
+transactions = load_transactions()
 
 
 # Displays all materials and their current details
@@ -54,7 +86,7 @@ def view_materials():
         print("-" * 30)
 
 
-# Adds a new material or updates an existing one with input validation
+# Adds a new material or updates an existing one with basic input validation
 def add_or_update_material():
     print("\n--- Add or Update Material ---")
     item_name = input("Enter material name (e.g., 3_inch_pipe): ").strip().lower()
@@ -84,12 +116,62 @@ def add_or_update_material():
         print(f"Added '{item_name}' to catalog.")
 
 
+# Records a material usage transaction, validates input, and lowers stock
+def record_transaction():
+    print("\n--- Record Material Usage Transaction ---")
+    if not materials:
+        print("No materials available to record a transaction.")
+        return
+
+    tx_date = input("Enter date (YYYY-MM-DD): ").strip()
+    while len(tx_date) == 0:
+        print("Date cannot be empty.")
+        tx_date = input("Enter date (YYYY-MM-DD): ").strip()
+
+    item_name = input("Enter material name: ").strip().lower()
+    while item_name not in materials:
+        print("That material does not exist in the catalog. Try again.")
+        item_name = input("Enter material name: ").strip().lower()
+
+    available_stock = materials[item_name]["stock_ft"]
+    print(f"Available stock for '{item_name}': {available_stock} ft")
+
+    feet_input = input("Enter feet used (whole number): ").strip()
+    while True:
+        if not feet_input.isdigit():
+            print("Invalid input. Please enter a positive whole number.")
+        else:
+            feet_used = int(feet_input)
+            if feet_used <= 0:
+                print("Feet used must be greater than 0.")
+            elif feet_used > available_stock:
+                print(f"Not enough stock! Only {available_stock} ft available.")
+            else:
+                break
+        feet_input = input("Enter feet used (whole number): ").strip()
+
+    materials[item_name]["stock_ft"] -= feet_used
+    total_cost = round(feet_used * materials[item_name]["cost_per_ft"], 2)
+
+    new_tx = {
+        "date": tx_date,
+        "material": item_name,
+        "feet_used": feet_used,
+        "total_cost": total_cost,
+    }
+    transactions.append(new_tx)
+    print(
+        f"Recorded transaction: {feet_used} ft of '{item_name}' on {tx_date} "
+        f"(Cost: ${total_cost:.2f}). Remaining stock: {materials[item_name]['stock_ft']} ft."
+    )
+
+
 # Prints the 7-option main menu
 def show_menu():
     print("\n--- Ironclad Custom Welding Estimator ---")
     print("1. View material catalog")
     print("2. Add or update material costs")
-    print("3. Record a material usage / job transaction (Coming soon)")
+    print("3. Record a material usage / job transaction")
     print("4. Show quote history & margin alerts (Coming soon)")
     print("5. Run steel price simulation (Coming soon)")
     print("6. Sales & profitability report (Coming soon)")
@@ -107,7 +189,7 @@ def main():
         elif choice == "2":
             add_or_update_material()
         elif choice == "3":
-            print("Coming soon")
+            record_transaction()
         elif choice == "4":
             print("Coming soon")
         elif choice == "5":
@@ -116,7 +198,8 @@ def main():
             print("Coming soon")
         elif choice == "7":
             save_materials(materials)
-            print("Saved materials to CSV. Goodbye!")
+            save_transactions(transactions)
+            print("Saved materials and transactions to CSV. Goodbye!")
             break
         else:
             print("Invalid choice. Please enter a number between 1 and 7.")
