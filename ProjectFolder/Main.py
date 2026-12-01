@@ -1,5 +1,6 @@
 import inventory
 import reports
+import simulation
 
 
 # Prints the 7-option main menu
@@ -8,7 +9,7 @@ def show_menu():
     print("1. View material catalog")
     print("2. Add or update material costs")
     print("3. Record a material usage / job transaction")
-    print("4. Show quote history & margin alerts (Coming soon)")
+    print("4. Run stock buffer simulation")
     print("5. Generate charts (PNG)")
     print("6. Transaction & material report")
     print("7. Save and exit")
@@ -30,7 +31,7 @@ def main():
         elif choice == "3":
             inventory.record_transaction(materials, transactions)
         elif choice == "4":
-            print("Coming soon")
+            simulation.run_simulation()
         elif choice == "5":
             reports.generate_charts(transactions)
         elif choice == "6":
