@@ -1,5 +1,6 @@
 import csv
 import os
+import matplotlib.pyplot as plt
 
 MATERIALS_FILE = "materials.csv"
 TRANSACTIONS_FILE = "transactions.csv"
@@ -198,6 +199,50 @@ def generate_text_report():
     for mat, amount in totals_by_material.items():
         print(f"  {mat:<16} ${amount:.2f} ({feet_by_material[mat]} ft)")
 
+# Generates two PNG charts using matplotlib and saves them in the project folder
+def generate_charts():
+    print("\n--- Generate Business Charts ---")
+    if not transactions:
+        print("No transactions available yet. Record a transaction first to generate charts.")
+        return
+
+    spend_by_material = {}
+    feet_by_date = {}
+
+    for tx in transactions:
+        mat = tx["material"]
+        dt = tx["date"]
+        spend_by_material[mat] = spend_by_material.get(mat, 0.0) + tx["total_cost"]
+        feet_by_date[dt] = feet_by_date.get(dt, 0) + tx["feet_used"]
+
+    # Chart 1: Bar chart of total spend by material
+    materials_list = list(spend_by_material.keys())
+    spend_values = list(spend_by_material.values())
+
+    plt.figure(figsize=(8, 5))
+    plt.bar(materials_list, spend_values)
+    plt.title("Total Material Spend by Type")
+    plt.xlabel("Material")
+    plt.ylabel("Total Cost ($)")
+    plt.tight_layout()
+    plt.savefig("material_spend.png")
+    plt.close()
+
+    # Chart 2: Line chart of material usage (feet) by date
+    sorted_dates = sorted(feet_by_date.keys())
+    feet_values = [feet_by_date[d] for d in sorted_dates]
+
+    plt.figure(figsize=(8, 5))
+    plt.plot(sorted_dates, feet_values, marker="o")
+    plt.title("Material Usage (Feet) Over Time")
+    plt.xlabel("Date")
+    plt.ylabel("Feet Used")
+    plt.tight_layout()
+    plt.savefig("usage_by_date.png")
+    plt.close()
+
+    print("Saved charts: 'material_spend.png' and 'usage_by_date.png'")
+
 
 # Prints the 7-option main menu
 def show_menu():
@@ -206,7 +251,7 @@ def show_menu():
     print("2. Add or update material costs")
     print("3. Record a material usage / job transaction")
     print("4. Show quote history & margin alerts (Coming soon)")
-    print("5. Run steel price simulation (Coming soon)")
+    print("5. Generate charts (PNG)")
     print("6. Transaction & material report")
     print("7. Save and exit")
 
@@ -226,7 +271,7 @@ def main():
         elif choice == "4":
             print("Coming soon")
         elif choice == "5":
-            print("Coming soon")
+            generate_charts()
         elif choice == "6":
             generate_text_report()
         elif choice == "7":
@@ -236,7 +281,6 @@ def main():
             break
         else:
             print("Invalid choice. Please enter a number between 1 and 7.")
-
 
 if __name__ == "__main__":
     main()
